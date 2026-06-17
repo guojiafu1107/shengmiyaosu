@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>生命力四要素 · 自我评估</title>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- html2canvas -->
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <!-- QRCode.js (新增) -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e8f5e9 100%);
+            min-height: 100vh;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px 0;
+        }
+
+        header h1 {
+            font-size: 1.8rem;
+            color: #2e7d32;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 0.95rem;
+        }
+
+        .assessment-card,
+        .result-card {
+            background: white;
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+            margin-bottom: 24px;
+        }
+
+        .assessment-card h2 {
+            font-size: 1.3rem;
+            margin-bottom: 8px;
+            color: #1b5e20;
+        }
+
+        .hint {
+            color: #777;
+            font-size: 0.85rem;
+            margin-bottom: 24px;
+        }
+
+        .slider-group {
+            margin-bottom: 28px;
+        }
+
+        .slider-group label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+
+        .icon {
+            font-size: 1.3rem;
+        }
+
+        .label-text {
+            flex: 1;
+        }
+
+        .score-display {
+            background: #e8f5e9;
+            color: #2e7d32;
+            font-weight: bold;
+            padding: 4px 12px;
+            border-radius: 20px;
+            min-width: 44px;
+            text-align: center;
+        }
+
+        .slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: #e0e0e0;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #4caf50;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(76, 175, 80, 0.3);
+            transition: transform 0.2s;
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        .slider-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 6px;
+            font-size: 0.75rem;
+            color: #999;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #4caf50, #2e7d32);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.35);
+        }
+
+        .btn-secondary {
+            width: 100%;
+            padding: 14px;
+            background: #f5f5f5;
+            color: #555;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+
+        .poster-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        .poster-actions button {
+            flex: 1;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .chart-container {
+            max-width: 400px;
+            margin: 20px auto 30px;
+        }
+
+        .summary-box {
+            background: linear-gradient(135deg, #f1f8e9, #e8f5e9);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+            border-left: 4px solid #4caf50;
+        }
+
+        .summary-box h3 {
+            color: #1b5e20;
+            margin-bottom: 10px;
+        }
+
+        .detail-analysis {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .analysis-item {
+            padding: 18px;
+            border-radius: 12px;
+            border: 1px solid #eee;
+        }
+
+        .analysis-item h4 {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .status-tag {
+            font-size: 0.75rem;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-weight: normal;
+        }
+
+        .status-high { background: #e8f5e9; color: #2e7d32; }
+        .status-mid { background: #fff8e1; color: #f57c00; }
+        .status-low { background: #ffebee; color: #c62828; }
+
+        .theory-section {
+            margin-top: 30px;
+            padding-top: 24px;
+            border-top: 1px dashed #ddd;
+        }
+
+        .theory-section h3 {
+            color: #1b5e20;
+            margin-bottom: 16px;
+        }
+
+        .theory-content ul {
+            padding-left: 20px;
+            margin: 12px 0;
+        }
+
+        .theory-content li {
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            color: #555;
+        }
+
+        .theory-note {
+            font-size: 0.8rem;
+            color: #999;
+            margin-top: 16px;
+            font-style: italic;
+        }
+
+        footer {
+            text-align: center;
+            padding: 24px;
+            color: #888;
+            font-size: 0.85rem;
+            line-height: 1.8;
+        }
+
+        /* ===== 海报弹窗 ===== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .modal-overlay.hidden {
+            display: none;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            max-width: 400px;
+            width: 100%;
+            overflow: hidden;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .modal-header h3 {
+            font-size: 1rem;
+            color: #333;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 28px;
+            color: #999;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        /* ===== 海报本体样式 ===== */
+        #poster-area {
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        .poster-bg {
+            background: linear-gradient(180deg, #FFF8E1 0%, #FFE0B2 50%, #C8E6C9 100%);
+            border-radius: 12px;
+            padding: 24px;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
+        }
+
+        .poster-header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .poster-header h2 {
+            font-size: 1.4rem;
+            color: #1B5E20;
+            margin-bottom: 8px;
+        }
+
+        .poster-date {
+            font-size: 0.8rem;
+            color: #777;
+        }
+
+        .poster-scores {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .poster-score-item {
+            display: flex;
+            align-items: center;
+            background: white;
+            border-radius: 10px;
+            padding: 12px 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .poster-score-icon {
+            font-size: 1.5rem;
+            margin-right: 12px;
+            width: 36px;
+            text-align: center;
+        }
+
+        .poster-score-info {
+            flex: 1;
+        }
+
+        .poster-score-label {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 4px;
+        }
+
+        .poster-score-bar {
+            height: 6px;
+            background: #eee;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .poster-score-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.3s;
+        }
+
+        .poster-score-value {
+            margin-left: 10px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            min-width: 38px;
+            text-align: right;
+        }
+
+        .fill-green { background: linear-gradient(90deg, #66BB6A, #43A047); }
+        .fill-orange { background: linear-gradient(90deg, #FFA726, #F57C00); }
+        .fill-red { background: linear-gradient(90deg, #EF5350, #D32F2F); }
+        .fill-blue { background: linear-gradient(90deg, #42A5F5, #1E88E5); }
+
+        .poster-summary {
+            background: rgba(255,255,255,0.8);
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 20px;
+            border-left: 4px solid #4CAF50;
+        }
+
+        .poster-summary p {
+            font-size: 0.9rem;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .poster-footer {
+            text-align: center;
+            padding-top: 16px;
+            border-top: 1px dashed #ccc;
+        }
+
+        .poster-footer p {
+            font-size: 0.75rem;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        /* 二维码样式 */
+        #qrcode-container {
+            display: inline-block;
+            width: 100px;
+            height: 100px;
+            padding: 6px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        
+        #qrcode-container img,
+        #qrcode-container canvas {
+            display: block;
+            width: 88px !important;
+            height: 88px !important;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            padding: 16px 20px;
+            border-top: 1px solid #eee;
+        }
+
+        .modal-actions button {
+            flex: 1;
+        }
+
+        #save-poster-area {
+            position: fixed;
+            left: -9999px;
+            top: 0;
+            width: 400px;
+            z-index: -1;
+        }
+
+        #share-btn {
+            background: linear-gradient(135deg, #FF9800, #F57C00);
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 12px;
+            }
+            
+            header h1 {
+                font-size: 1.5rem;
+            }
+            
+            .assessment-card,
+            .result-card {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌱 生命力四要素评估</h1>
+            <p class="subtitle">衡量你"活着的质感"而非"生存的时长"</p>
+        </header>
+
+        <!-- 评分区域 -->
+        <section class="assessment-card">
+            <h2>请为以下四项打分（0-100分）</h2>
+            <p class="hint">分数代表你近期对该项的真实渴望程度</p>
+
+            <div class="slider-group">
+                <label>
+                    <span class="icon">🍚</span>
+                    <span class="label-text">食欲 · 对物质世界的热爱</span>
+                    <span class="score-display" id="score-appetite">50</span>
+                </label>
+                <input type="range" min="0" max="100" value="50" class="slider" id="appetite">
+                <div class="slider-labels"><span>麻木冷漠</span><span>极度渴望</span></div>
+            </div>
+
+            <div class="slider-group">
+                <label>
+                    <span class="icon">🔥</span>
+                    <span class="label-text">性欲 · 对亲密与连接的渴望</span>
+                    <span class="score-display" id="score-libido">50</span>
+                </label>
+                <input type="range" min="0" max="100" value="50" class="slider" id="libido">
+                <div class="slider-labels"><span>封闭退缩</span><span>能量涌动</span></div>
+            </div>
+
+            <div class="slider-group">
+                <label>
+                    <span class="icon">💡</span>
+                    <span class="label-text">求知欲 · 对未知的探索欲</span>
+                    <span class="score-display" id="score-curiosity">50</span>
+                </label>
+                <input type="range" min="0" max="100" value="50" class="slider" id="curiosity">
+                <div class="slider-labels"><span>虚无麻木</span><span>好奇旺盛</span></div>
+            </div>
+
+            <div class="slider-group">
+                <label>
+                    <span class="icon">🗣️</span>
+                    <span class="label-text">表达欲 · 对自我存在的确认</span>
+                    <span class="score-display" id="score-expression">50</span>
+                </label>
+                <input type="range" min="0" max="100" value="50" class="slider" id="expression">
+                <div class="slider-labels"><span>沉默失语</span><span>渴望发声</span></div>
+            </div>
+
+            <button id="analyze-btn" class="btn-primary">生成生命力报告</button>
+        </section>
+
+        <!-- 结果区域 -->
+        <section class="result-card hidden" id="result-section">
+            <h2>📊 你的生命力评估报告</h2>
+            <div class="chart-container"><canvas id="vitalityChart"></canvas></div>
+            <div class="summary-box">
+                <h3>整体状态：<span id="overall-state"></span></h3>
+                <p id="overall-summary"></p>
+            </div>
+            <div class="detail-analysis" id="detail-analysis"></div>
+            <div class="theory-section">
+                <h3>📚 理论依据</h3>
+                <div class="theory-content">
+                    <p><strong>生命力四要素模型</strong>融合了多种心理学与哲学视角...</p>
+                    <p class="theory-note">本评估不用于临床诊断，仅作自我觉察参考。</p>
+                </div>
+            </div>
+            <div class="poster-actions">
+                <button id="save-poster-btn" class="btn-primary">💾 保存海报</button>
+                <button id="share-btn" class="btn-secondary">📸 预览/分享海报</button>
+            </div>
+            <button id="reset-btn" class="btn-secondary">重新评估</button>
+        </section>
+
+        <footer>
+            <p>🌿 生命力不是恒定的，它会随着季节、境遇和心境流动。<br>今天的低分不代表永远，觉察本身就是改变的开始。</p>
+        </footer>
+    </div>
+
+    <!-- ===== 海报预览弹窗 ===== -->
+    <div class="modal-overlay hidden" id="poster-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>长按保存图片，分享到朋友圈</h3>
+                <button class="close-btn" id="close-poster">&times;</button>
+            </div>
+            
+            <div id="poster-area">
+                <div class="poster-bg">
+                    <div class="poster-header">
+                        <h2>🌱 生命力评估报告</h2>
+                        <p class="poster-date" id="poster-date"></p>
+                    </div>
+                    
+                    <div class="poster-scores" id="poster-scores"></div>
+                    
+                    <div class="poster-summary">
+                        <p id="poster-state"></p>
+                    </div>
+                    
+                    <div class="poster-footer">
+                        <p>扫码测测你的生命力状态</p>
+                        <!-- 二维码容器 (修改点) -->
+                        <div id="qrcode-container"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-actions">
+                <button class="btn-primary" id="download-poster">保存图片</button>
+                <button class="btn-secondary" id="regenerate-poster">重新生成</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const sliders = {
+            appetite: document.getElementById('appetite'),
+            libido: document.getElementById('libido'),
+            curiosity: document.getElementById('curiosity'),
+            expression: document.getElementById('expression')
+        };
+        const scoreDisplays = {
+            appetite: document.getElementById('score-appetite'),
+            libido: document.getElementById('score-libido'),
+            curiosity: document.getElementById('score-curiosity'),
+            expression: document.getElementById('score-expression')
+        };
+        const analyzeBtn = document.getElementById('analyze-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const shareBtn = document.getElementById('share-btn');
+        const savePosterBtn = document.getElementById('save-poster-btn');
+        const resultSection = document.getElementById('result-section');
+        const assessmentCard = document.querySelector('.assessment-card');
+
+        // Poster Elements
+        const posterModal = document.getElementById('poster-modal');
+        const closePosterBtn = document.getElementById('close-poster');
+        const downloadPosterBtn = document.getElementById('download-poster');
+        const regeneratePosterBtn = document.getElementById('regenerate-poster');
+        const posterScores = document.getElementById('poster-scores');
+        const posterDate = document.getElementById('poster-date');
+        const posterState = document.getElementById('poster-state');
+        const qrcodeContainer = document.getElementById('qrcode-container');
+
+        let vitalityChart = null;
+        let qrCodeInstance = null; // 用于存储二维码实例
+
+        // Update score displays
+        Object.keys(sliders).forEach(key => {
+            sliders[key].addEventListener('input', (e) => {
+                scoreDisplays[key].textContent = e.target.value;
+            });
+        });
+
+        // Status Helper
+        function getStatus(score) {
+            if (score >= 70) return { level: 'high', text: '充沛', class: 'status-high' };
+            if (score >= 40) return { level: 'mid', text: '一般', class: 'status-mid' };
+            return { level: 'low', text: '低迷', class: 'status-low' };
+        }
+
+        // Analysis Templates
+        const analysisTemplates = {
+            appetite: {
+                high: "你对生活保持着良好的感官热情。饮食对你而言不仅是生存需求，更是享受当下的方式。这种对物质的接纳，是你生命力稳固的根基。",
+                mid: "你对日常需求保持基本关注，但可能缺乏更深层的愉悦感。试着从一顿用心准备的餐食开始，重新唤醒对身体的关怀。",
+                low: "你可能正处于身心耗竭的边缘。食欲的消退往往是潜意识的保护机制。请务必关注基础营养摄入。"
+            },
+            libido: {
+                high: "你拥有充沛的生命能量，渴望与他人建立深度连接。这种向外的投射力，说明你的心理边界是开放的。",
+                mid: "你对亲密关系的需求存在波动。有时渴望靠近，有时又需要独处空间。这是大多数成年人的常态。",
+                low: "你可能正在经历情感上的封闭期。这种退缩可能是对过往伤害的防御。不必强迫自己社交，先尝试与自己和解。"
+            },
+            curiosity: {
+                high: "你拥有一颗年轻而活跃的心。求知欲是生命力最持久的动力源，它帮助你在困境中依然能看到可能性。",
+                mid: "你对世界保持着基本的关注，但探索的热情有所保留。试着每天留出15分钟纯粹的好奇时间。",
+                low: "你可能陷入了习得性无助的状态。当人反复受挫时，大脑会关闭探索回路。试着从一个微小的问题重新开始提问。"
+            },
+            expression: {
+                high: "你有强烈的自我确认需求，渴望被看见、被听见。这种表达欲是自我实现的重要路径。",
+                mid: "你偶尔会有表达的冲动，但常常犹豫是否值得。记住：你的声音本身就具有不可替代的价值。",
+                low: "你可能感到自己的存在被静音了。长期的压抑会导致自我认同的弱化。写下来、画出来，都是找回自我的开始。"
+            }
+        };
+
+        // Overall State
+        function getOverallState(scores) {
+            const avg = Object.values(scores).reduce((a, b) => a + b) / 4;
+            const min = Math.min(...Object.values(scores));
+            
+            if (avg >= 70) return { title: "🌟 生命力蓬勃", summary: "你的生命力处于极佳状态！四个维度均衡发展，你对生活充满热情，拥有强大的内在动力。" };
+            if (avg >= 50) return { title: "🌤️ 生命力平稳", summary: "你的生命力处于中等水平，能够应对日常挑战，但某些方面可能需要更多滋养。" };
+            if (min >= 30) return { title: "🌫️ 生命力收缩", summary: "你的生命力正在向内收缩，这是一种潜意识的自我保护。请不要苛责自己，这种状态提醒你需要休息。" };
+            return { title: "⚠️ 生命力枯竭", summary: "你的多项指标已处于极低水平。这可能意味着你正承受着巨大的心理压力。请务必重视这一信号。" };
+        }
+
+        // Create Chart
+        function createChart(scores) {
+            const ctx = document.getElementById('vitalityChart').getContext('2d');
+            if (vitalityChart) vitalityChart.destroy();
+            
+            vitalityChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['食欲 🍚', '性欲 🔥', '求知欲 💡', '表达欲 🗣️'],
+                    datasets: [{
+                        label: '生命力指数',
+                        data: [scores.appetite, scores.libido, scores.curiosity, scores.expression],
+                        backgroundColor: 'rgba(76, 175, 80, 0.2)',
+                        borderColor: 'rgba(76, 175, 80, 0.8)',
+                        borderWidth: 2,
+                        pointBackgroundColor: 'rgba(76, 175, 80, 1)',
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: { r: { min: 0, max: 100 } },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        // Generate Detail Analysis
+        function generateDetailAnalysis(scores) {
+            const items = [
+                { key: 'appetite', label: '食欲', icon: '🍚' },
+                { key: 'libido', label: '性欲', icon: '🔥' },
+                { key: 'curiosity', label: '求知欲', icon: '💡' },
+                { key: 'expression', label: '表达欲', icon: '🗣️' }
+            ];
+            
+            return items.map(item => {
+                const status = getStatus(scores[item.key]);
+                return `<div class="analysis-item"><h4>${item.icon} ${item.label}<span class="status-tag ${status.class}">${status.text}</span></h4><p>${analysisTemplates[item.key][status.level]}</p></div>`;
+            }).join('');
+        }
+
+        // Render Poster Content (核心修改点)
+        function renderPoster() {
+            const scores = {
+                appetite: parseInt(sliders.appetite.value),
+                libido: parseInt(sliders.libido.value),
+                curiosity: parseInt(sliders.curiosity.value),
+                expression: parseInt(sliders.expression.value)
+            };
+
+            const config = [
+                { key: 'appetite', icon: '🍚', label: '食欲', color: 'green' },
+                { key: 'libido', icon: '🔥', label: '性欲', color: 'orange' },
+                { key: 'curiosity', icon: '💡', label: '求知欲', color: 'blue' },
+                { key: 'expression', icon: '🗣️', label: '表达欲', color: 'red' }
+            ];
+            
+            // Date
+            posterDate.textContent = new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
+            
+            // Overall State
+            const overall = getOverallState(scores);
+            posterState.textContent = `${overall.title}`;
+            
+            // Scores
+            posterScores.innerHTML = config.map(item => {
+                const score = scores[item.key];
+                return `
+                    <div class="poster-score-item">
+                        <div class="poster-score-icon">${item.icon}</div>
+                        <div class="poster-score-info">
+                            <div class="poster-score-label">${item.label}</div>
+                            <div class="poster-score-bar"><div class="poster-score-fill fill-${item.color}" style="width: ${score}%"></div></div>
+                        </div>
+                        <div class="poster-score-value" style="color: ${getScoreColor(score)}">${score}分</div>
+                    </div>
+                `;
+            }).join('');
+
+            // ===== 生成二维码 (核心逻辑) =====
+            // 1. 清空之前的二维码
+            qrcodeContainer.innerHTML = '';
+            
+            // 2. 获取当前网页的 URL (部署后就是你的网站地址)
+            const currentUrl = window.location.href; 
+            
+            // 3. 生成新的二维码
+            // 注意：如果是在本地 file:// 环境，生成的二维码扫出来会是本地路径，只有部署到服务器才有意义
+            qrCodeInstance = new QRCode(qrcodeContainer, {
+                text: currentUrl,
+                width: 100,
+                height: 100,
+                colorDark : "#000000",
+                colorLight : "#ffffff",
+                correctLevel : QRCode.CorrectLevel.H
+            });
+        }
+
+        function getScoreColor(score) {
+            if (score >= 70) return '#2E7D32';
+            if (score >= 40) return '#F57C00';
+            return '#C62828';
+        }
+
+        // Event Listeners
+        analyzeBtn.addEventListener('click', () => {
+            const scores = {
+                appetite: parseInt(sliders.appetite.value),
+                libido: parseInt(sliders.libido.value),
+                curiosity: parseInt(sliders.curiosity.value),
+                expression: parseInt(sliders.expression.value)
+            };
+            
+            createChart(scores);
+            const overall = getOverallState(scores);
+            document.getElementById('overall-state').textContent = overall.title;
+            document.getElementById('overall-summary').textContent = overall.summary;
+            document.getElementById('detail-analysis').innerHTML = generateDetailAnalysis(scores);
+            
+            assessmentCard.classList.add('hidden');
+            resultSection.classList.remove('hidden');
+            resultSection.scrollIntoView({ behavior: 'smooth' });
+        });
+
+        resetBtn.addEventListener('click', () => {
+            Object.keys(sliders).forEach(key => {
+                sliders[key].value = 50;
+                scoreDisplays[key].textContent = '50';
+            });
+            resultSection.classList.add('hidden');
+            assessmentCard.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        // Direct Save Poster (不弹窗，直接下载)
+        savePosterBtn.addEventListener('click', async () => {
+            savePosterBtn.textContent = '⏳ 生成中...';
+            savePosterBtn.disabled = true;
+
+            try {
+                const saveArea = document.getElementById('save-poster-area');
+                // 克隆海报 HTML 到离屏区域
+                const posterClone = document.getElementById('poster-area').innerHTML;
+                saveArea.innerHTML = posterClone;
+
+                // 填充数据
+                const scores = {
+                    appetite: parseInt(sliders.appetite.value),
+                    libido: parseInt(sliders.libido.value),
+                    curiosity: parseInt(sliders.curiosity.value),
+                    expression: parseInt(sliders.expression.value)
+                };
+                const config = [
+                    { key: 'appetite', icon: '🍚', label: '食欲', color: 'green' },
+                    { key: 'libido', icon: '🔥', label: '性欲', color: 'orange' },
+                    { key: 'curiosity', icon: '💡', label: '求知欲', color: 'blue' },
+                    { key: 'expression', icon: '🗣️', label: '表达欲', color: 'red' }
+                ];
+
+                saveArea.querySelector('.poster-date').textContent =
+                    new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
+
+                const overall = getOverallState(scores);
+                saveArea.querySelector('#poster-state').textContent = overall.title;
+
+                // 填充分数条
+                const scoresContainer = saveArea.querySelector('.poster-scores') || saveArea.querySelector('#poster-scores');
+                if (scoresContainer) {
+                    scoresContainer.innerHTML = config.map(item => {
+                        const score = scores[item.key];
+                        return `
+                            <div class="poster-score-item">
+                                <div class="poster-score-icon">${item.icon}</div>
+                                <div class="poster-score-info">
+                                    <div class="poster-score-label">${item.label}</div>
+                                    <div class="poster-score-bar"><div class="poster-score-fill fill-${item.color}" style="width:${score}%"></div></div>
+                                </div>
+                                <div class="poster-score-value" style="color:${getScoreColor(score)}">${score}分</div>
+                            </div>`;
+                    }).join('');
+                }
+
+                // 生成二维码
+                const qrContainer = saveArea.querySelector('#qrcode-container');
+                if (qrContainer) {
+                    qrContainer.innerHTML = '';
+                    new QRCode(qrContainer, {
+                        text: window.location.href,
+                        width: 100,
+                        height: 100,
+                        colorDark: '#000000',
+                        colorLight: '#ffffff',
+                        correctLevel: QRCode.CorrectLevel.H
+                    });
+                }
+
+                // 等待二维码渲染完成
+                await new Promise(resolve => setTimeout(resolve, 300));
+
+                // 截图下载
+                const canvas = await html2canvas(saveArea.firstElementChild, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: '#f5f5f5',
+                    logging: false
+                });
+
+                const link = document.createElement('a');
+                link.download = `生命力评估_${Date.now()}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+
+                // 清理
+                saveArea.innerHTML = '';
+
+            } catch (err) {
+                console.error('海报保存失败:', err);
+                alert('保存失败，请重试');
+            } finally {
+                savePosterBtn.textContent = '💾 保存海报';
+                savePosterBtn.disabled = false;
+            }
+        });
+
+        // Share Poster Logic
+        shareBtn.addEventListener('click', () => {
+            posterModal.classList.remove('hidden');
+            // 先显示弹窗再渲染，确保二维码容器有正确的尺寸
+            requestAnimationFrame(() => {
+                renderPoster();
+            });
+        });
+
+        closePosterBtn.addEventListener('click', () => {
+            posterModal.classList.add('hidden');
+        });
+
+        regeneratePosterBtn.addEventListener('click', renderPoster);
+
+        downloadPosterBtn.addEventListener('click', async () => {
+            downloadPosterBtn.textContent = '生成中...';
+            downloadPosterBtn.disabled = true;
+
+            try {
+                const canvas = await html2canvas(document.getElementById('poster-area'), {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: '#f5f5f5',
+                    logging: false
+                });
+                
+                const link = document.createElement('a');
+                link.download = `生命力评估_${Date.now()}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+
+            } catch (err) {
+                console.error('海报生成失败:', err);
+                alert('生成失败，请重试');
+            } finally {
+                downloadPosterBtn.textContent = '保存图片';
+                downloadPosterBtn.disabled = false;
+            }
+        });
+
+        posterModal.addEventListener('click', (e) => {
+            if (e.target === posterModal) {
+                posterModal.classList.add('hidden');
+            }
+        });
+    </script>
+
+    <!-- 隐藏的离屏海报容器（用于直接保存） -->
+    <div id="save-poster-area"></div>
+</body>
+</html>
