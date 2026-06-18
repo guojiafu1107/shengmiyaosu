@@ -464,9 +464,11 @@
 
         #save-poster-area {
             position: fixed;
-            left: -9999px;
             top: 0;
+            left: 0;
             width: 400px;
+            opacity: 0;
+            pointer-events: none;
             z-index: -1;
         }
 
@@ -831,13 +833,10 @@
             savePosterBtn.textContent = '⏳ 生成中...';
             savePosterBtn.disabled = true;
 
-            try {
-                const saveArea = document.getElementById('save-poster-area');
-                // 克隆海报 HTML 到离屏区域
-                const posterClone = document.getElementById('poster-area').innerHTML;
-                saveArea.innerHTML = posterClone;
+            const saveArea = document.getElementById('save-poster-area');
 
-                // 填充数据
+            try {
+                // 组装分数
                 const scores = {
                     appetite: parseInt(sliders.appetite.value),
                     libido: parseInt(sliders.libido.value),
@@ -850,35 +849,45 @@
                     { key: 'curiosity', icon: '💡', label: '求知欲', color: 'blue' },
                     { key: 'expression', icon: '🗣️', label: '表达欲', color: 'red' }
                 ];
-
-                saveArea.querySelector('.poster-date').textContent =
-                    new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
-
                 const overall = getOverallState(scores);
-                saveArea.querySelector('#poster-state').textContent = overall.title;
+                const dateStr = new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
 
-                // 填充分数条
-                const scoresContainer = saveArea.querySelector('.poster-scores') || saveArea.querySelector('#poster-scores');
-                if (scoresContainer) {
-                    scoresContainer.innerHTML = config.map(item => {
-                        const score = scores[item.key];
-                        return `
-                            <div class="poster-score-item">
-                                <div class="poster-score-icon">${item.icon}</div>
-                                <div class="poster-score-info">
-                                    <div class="poster-score-label">${item.label}</div>
-                                    <div class="poster-score-bar"><div class="poster-score-fill fill-${item.color}" style="width:${score}%"></div></div>
-                                </div>
-                                <div class="poster-score-value" style="color:${getScoreColor(score)}">${score}分</div>
-                            </div>`;
-                    }).join('');
-                }
+                // 从零构建海报 HTML（避免克隆导致的重复ID问题）
+                saveArea.innerHTML = `
+                    <div class="poster-bg" style="background:linear-gradient(180deg,#FFF8E1 0%,#FFE0B2 50%,#C8E6C9 100%);border-radius:12px;padding:24px;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB',sans-serif;">
+                        <div class="poster-header" style="text-align:center;margin-bottom:24px;">
+                            <h2 style="font-size:1.4rem;color:#1B5E20;margin-bottom:8px;">🌱 生命力评估报告</h2>
+                            <p class="poster-date" style="font-size:0.8rem;color:#777;">${dateStr}</p>
+                        </div>
+                        <div class="poster-scores" style="display:flex;flex-direction:column;gap:12px;margin-bottom:24px;">
+                            ${config.map(item => {
+                                const score = scores[item.key];
+                                return `
+                                    <div class="poster-score-item" style="display:flex;align-items:center;background:white;border-radius:10px;padding:12px 14px;box-shadow:0 2px 8px rgba(0,0,0,0.05);">
+                                        <div class="poster-score-icon" style="font-size:1.5rem;margin-right:12px;width:36px;text-align:center;">${item.icon}</div>
+                                        <div class="poster-score-info" style="flex:1;">
+                                            <div class="poster-score-label" style="font-size:0.9rem;font-weight:500;color:#333;margin-bottom:4px;">${item.label}</div>
+                                            <div class="poster-score-bar" style="height:6px;background:#eee;border-radius:3px;overflow:hidden;">
+                                                <div class="poster-score-fill fill-${item.color}" style="height:100%;border-radius:3px;width:${score}%;background:${item.color==='green'?'linear-gradient(90deg,#66BB6A,#43A047)':item.color==='orange'?'linear-gradient(90deg,#FFA726,#F57C00)':item.color==='blue'?'linear-gradient(90deg,#42A5F5,#1E88E5)':'linear-gradient(90deg,#EF5350,#D32F2F)'};"></div>
+                                            </div>
+                                        </div>
+                                        <div class="poster-score-value" style="margin-left:10px;font-size:0.85rem;font-weight:bold;min-width:38px;text-align:right;color:${getScoreColor(score)}">${score}分</div>
+                                    </div>`;
+                            }).join('')}
+                        </div>
+                        <div class="poster-summary" style="background:rgba(255,255,255,0.8);border-radius:10px;padding:16px;margin-bottom:20px;border-left:4px solid #4CAF50;">
+                            <p style="font-size:0.9rem;color:#333;line-height:1.6;">${overall.title}</p>
+                        </div>
+                        <div class="poster-footer" style="text-align:center;padding-top:16px;border-top:1px dashed #ccc;">
+                            <p style="font-size:0.75rem;color:#666;margin-bottom:8px;">扫码测测你的生命力状态</p>
+                            <div id="qrcode-save" style="display:inline-block;width:100px;height:100px;padding:6px;background:white;border-radius:8px;box-shadow:0 2px 4px rgba(0,0,0,0.05);"></div>
+                        </div>
+                    </div>`;
 
                 // 生成二维码
-                const qrContainer = saveArea.querySelector('#qrcode-container');
-                if (qrContainer) {
-                    qrContainer.innerHTML = '';
-                    new QRCode(qrContainer, {
+                const qrSave = saveArea.querySelector('#qrcode-save');
+                if (qrSave) {
+                    new QRCode(qrSave, {
                         text: window.location.href,
                         width: 100,
                         height: 100,
@@ -889,22 +898,35 @@
                 }
 
                 // 等待二维码渲染完成
-                await new Promise(resolve => setTimeout(resolve, 300));
+                await new Promise(resolve => setTimeout(resolve, 500));
 
-                // 截图下载
-                const canvas = await html2canvas(saveArea.firstElementChild, {
+                // 截图
+                const posterBg = saveArea.querySelector('.poster-bg');
+                const canvas = await html2canvas(posterBg, {
                     scale: 2,
                     useCORS: true,
                     backgroundColor: '#f5f5f5',
                     logging: false
                 });
 
-                const link = document.createElement('a');
-                link.download = `生命力评估_${Date.now()}.png`;
-                link.href = canvas.toDataURL('image/png');
-                link.click();
+                // 使用 Blob 方式下载（兼容桌面和移动端）
+                canvas.toBlob(function(blob) {
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = '生命力评估_' + Date.now() + '.png';
+                    link.style.display = 'none';
+                    document.body.appendChild(link);
+                    link.click();
 
-                // 清理
+                    // 清理
+                    setTimeout(function() {
+                        document.body.removeChild(link);
+                        URL.revokeObjectURL(url);
+                    }, 100);
+                }, 'image/png');
+
+                // 清理离屏区域
                 saveArea.innerHTML = '';
 
             } catch (err) {
@@ -942,11 +964,20 @@
                     backgroundColor: '#f5f5f5',
                     logging: false
                 });
-                
-                const link = document.createElement('a');
-                link.download = `生命力评估_${Date.now()}.png`;
-                link.href = canvas.toDataURL('image/png');
-                link.click();
+
+                canvas.toBlob(function(blob) {
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = '生命力评估_' + Date.now() + '.png';
+                    link.style.display = 'none';
+                    document.body.appendChild(link);
+                    link.click();
+                    setTimeout(function() {
+                        document.body.removeChild(link);
+                        URL.revokeObjectURL(url);
+                    }, 100);
+                }, 'image/png');
 
             } catch (err) {
                 console.error('海报生成失败:', err);
